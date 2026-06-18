@@ -20,6 +20,11 @@
 #define LED_YELLOW 13
 #define LED_RED    15
 
+// Musical Note Definitions (Buzzer frequencies in Hz)
+#define NOTE_C3 131
+#define NOTE_C4 262
+#define NOTE_C5 523
+
 //=================================
 Buzzer buzzer(23, 19); // Preserved Buzzer Pins
 DHT dht(DHTPIN, DHTTYPE);
@@ -77,7 +82,10 @@ void setup() {
   // Initialize TB6612FNG motor control lines
   pinMode(MOTOR_AIN1, OUTPUT);
   pinMode(MOTOR_AIN2, OUTPUT);
-  ledcAttach(MOTOR_PWMA, pwmFreq, pwmResolution);
+  
+  // Fixed: Setup PWM channel before attaching
+  ledcSetup(0, pwmFreq, pwmResolution);
+  ledcAttachPin(MOTOR_PWMA, 0);
   
   stopMotor(); 
 
@@ -103,7 +111,8 @@ void loop() {
     float t = dht.readTemperature(); 
 
     int rawADC = analogRead(MQ137_PIN);
-    float pinVoltage = (rawADC * ESP_3V3_MAX) / ADC_RESOLUTION;
+    // Fixed: Ensure proper float conversion for precision
+    float pinVoltage = (rawADC * ESP_3V3_MAX) / (float)ADC_RESOLUTION;
     float gasVoltage = pinVoltage * DIVIDER_RATIO; 
 
     if (isnan(h) || isnan(t)) {
@@ -220,17 +229,17 @@ void loop() {
 void moveMotorForward(int speed) {
   digitalWrite(MOTOR_AIN1, HIGH);
   digitalWrite(MOTOR_AIN2, LOW);
-  ledcWrite(MOTOR_PWMA, speed); 
+  ledcWrite(0, speed); 
 }
 
 void moveMotorBackward(int speed) {
   digitalWrite(MOTOR_AIN1, LOW);
   digitalWrite(MOTOR_AIN2, HIGH);
-  ledcWrite(MOTOR_PWMA, speed); 
+  ledcWrite(0, speed); 
 }
 
 void stopMotor() {
   digitalWrite(MOTOR_AIN1, LOW);
   digitalWrite(MOTOR_AIN2, LOW);
-  ledcWrite(MOTOR_PWMA, 0);     
+  ledcWrite(0, 0);     
 }
